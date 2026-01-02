@@ -2,6 +2,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_assignment/src/screen/auth/login_page.dart';
+import 'package:flutter_assignment/src/screen/main_screen/main_page.dart';
 import 'package:flutter_assignment/src/util/constants/app_colors.dart';
 import 'package:flutter_assignment/src/util/constants/storage_const.dart';
 import 'package:flutter_assignment/src/util/constants/string_const.dart';
@@ -47,7 +48,8 @@ class LoginController extends GetxController {
   void validateUsername(String value) {
     if (value.isEmpty) {
       usernameError.value = StringConst.emptyField;
-    } else if (!RegExp(r'^[\w.-]+@[\w.-]+\.\w+').hasMatch(value) && !RegExp(r'^[a-zA-Z0-9_]+').hasMatch(value)) {
+    } else if (!RegExp(r'^[\w.-]+@[\w.-]+\.\w+').hasMatch(value) &&
+        !RegExp(r'^[a-zA-Z0-9_]+').hasMatch(value)) {
       usernameError.value = StringConst.invalidEmail;
     } else {
       usernameError.value = '';
@@ -64,13 +66,18 @@ class LoginController extends GetxController {
     }
   }
 
-  bool get isFormValid => usernameError.value.isEmpty && passwordError.value.isEmpty && username.isNotEmpty && password.isNotEmpty;
+  bool get isFormValid =>
+      usernameError.value.isEmpty &&
+      passwordError.value.isEmpty &&
+      username.isNotEmpty &&
+      password.isNotEmpty;
 
   // Expose for UI
   final RxString username = ''.obs;
   final RxString password = ''.obs;
 
-  Future<void> login() async { // Updated to use obs values
+  Future<void> login() async {
+    // Updated to use obs values
     if (!isFormValid) return;
 
     isLoading.value = true;
@@ -80,7 +87,10 @@ class LoginController extends GetxController {
       final response = await http.post(
         Uri.parse('https://dummyjson.com/auth/login'),
         headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'username': username.value, 'password': password.value}),
+        body: jsonEncode({
+          'username': username.value,
+          'password': password.value,
+        }),
       );
 
       if (response.statusCode == 200) {
@@ -93,13 +103,11 @@ class LoginController extends GetxController {
         _storage.write(StorageConst.isLoggedInKey, true);
         _storage.write(StorageConst.loginStatusKey, StringConst.loggedInStatus);
         if (rememberMe.value) {
-          // Store credentials if remember me (in production, hash them)
           _storage.write('remember_username', username.value);
           _storage.write('remember_password', password.value);
         }
         isLoggedIn.value = true;
-
-        // Removed: Get.offAll - main.dart Obx will switch to MainPage automatically
+        Get.offAll(() => MainPage());
         _showSnackbar('Success', 'Login successful!', AppColors.success);
       } else {
         errorMessage.value = StringConst.invalidCredentials;
@@ -133,10 +141,15 @@ class LoginController extends GetxController {
     _storage.remove(StorageConst.tokenKey);
     _storage.remove(StorageConst.userKey);
     _storage.write(StorageConst.isLoggedInKey, false);
+    _storage.remove('remember_username');
+    _storage.remove('remember_password');
     _storage.write(StorageConst.loginStatusKey, StringConst.loggedOutStatus);
     isLoggedIn.value = false;
     user.value = null;
-    Get.offAll(() => LoginPage()); // Keep this - called later, after app is built
+    username.value = '';
+    password.value = '';
+    rememberMe.value = false;
+    Get.offAll(() => LoginPage());
   }
 
   @override
